@@ -1,0 +1,7 @@
+# Installé par la première cellule de chaque notebook Colab.
+# Bornes inférieures seulement : si Colab a déjà une version compatible, pip ne réinstalle rien.
+remotezip>=0.12
+datasets>=3.0
+librosa>=0.10
+soundfile>=0.12
+PyYAML>=6.0

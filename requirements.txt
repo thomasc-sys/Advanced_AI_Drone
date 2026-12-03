@@ -1,0 +1,16 @@
+# Versions figées de l'environnement de référence (tests locaux, Python 3.11).
+# Sur Colab, on n'installe PAS ce fichier : torch & co. y sont déjà installés
+# (réinstaller torch prendrait plusieurs minutes). Voir requirements-colab.txt.
+# Les versions effectivement utilisées sur Colab sont imprimées par chaque notebook.
+numpy==2.4.6
+scipy==1.17.1
+librosa==0.11.0
+soundfile==0.14.0
+torch==2.15.0
+torchaudio==2.11.1
+scikit-learn==1.9.1
+pandas==3.1.2
+matplotlib==3.11.2
+datasets==5.2.0
+remotezip==0.12.6
+PyYAML==6.0.4

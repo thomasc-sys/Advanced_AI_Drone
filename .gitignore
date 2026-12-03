@@ -1,10 +1,25 @@
-data/
+# Données : elles vivent sur /content (Colab) et sur le Drive partagé, jamais dans le dépôt
+/data/
 *.wav
+*.flac
+*.mp3
 *.zip
 *.npy
+*.npz
 *.parquet
+*.h5
+
+# Modèles entraînés (sauvegardés sur Drive)
+/models/
 *.pt
+*.pth
+*.ckpt
+
+# Environnement et caches
 .venv/
 __pycache__/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
 .ipynb_checkpoints/
 .DS_Store

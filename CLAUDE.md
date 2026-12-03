@@ -80,7 +80,7 @@ sur des fenêtres audio courtes, évalués sur exactement les mêmes données de
 - Ne jamais découper fenêtre par fenêtre au hasard à partir d'un même enregistrement (fuite de données).
 - L'évaluation sur le test ne se fait qu'une seule fois, à la fin.
 
-## Baseline harmonique (src/baseline.py)
+## Baseline harmonique (src/models/baseline.py)
 1. STFT (par exemple n_fft=4096 à 16 kHz pour une résolution d'environ 4 Hz, hop à choisir).
 2. Plancher de bruit par bande : médiane glissante dans le temps, d'où un seuil adaptatif de type CFAR.
 3. Peigne harmonique : pour f0 dans [80, 400] Hz, score = somme de l'énergie au-dessus du plancher
@@ -88,13 +88,13 @@ sur des fenêtres audio courtes, évalués sur exactement les mêmes données de
 4. Score de fenêtre = max sur f0 ; décision par seuil + lissage temporel (médiane sur N fenêtres).
 5. Sortir le f0 estimé pour l'explicabilité, avec une figure : spectrogramme + f0 superposé.
 
-## CNN (src/cnn.py)
+## CNN (src/models/cnn.py)
 - Log-mel : 64 bandes, fenêtre 25 ms, pas 10 ms, normalisation par moyenne/écart-type du train.
 - Petit CNN : 3–4 blocs conv-BN-ReLU-pool + pooling global + couche dense. Pas de gros modèle pré-entraîné.
 - Augmentation : mixage drone + bruit à SNR aléatoire (-10 à +20 dB), gain, décalage temporel, SpecAugment.
 - Classes équilibrées (échantillonnage pondéré), arrêt anticipé sur la F1 de validation.
 
-## Évaluation (src/evaluate.py) — UN script commun
+## Évaluation (src/evaluation/evaluate.py) — UN script commun
 - Entrée : fichier CSV de scores par fenêtre (id, score, label, distance, source) produit par chaque méthode.
 - Métriques : précision, rappel, F1, ROC-AUC, taux de fausses alarmes par heure de bruit.
 - Figures (PNG haute résolution, dans results/) :
@@ -107,10 +107,13 @@ sur des fenêtres audio courtes, évalués sur exactement les mêmes données de
 
 ## Architecture du dépôt
 ```
-detection-drone/
+Advanced_AI_Drone/
 ├── CLAUDE.md                 # ce fichier (cahier des charges)
 ├── README.md                 # installation, reproduction pas à pas, résultats clés
-├── requirements.txt          # versions figées
+├── pyproject.toml            # configuration de black, ruff, pytest
+├── requirements.txt          # versions figées (environnement local de référence)
+├── requirements-colab.txt    # librairies manquantes sur Colab (bornes inférieures, pas de torch)
+├── requirements-dev.txt      # pytest, black, ruff, nbformat (local uniquement)
 ├── .gitignore                # exclut données, modèles, caches
 ├── configs/
 │   └── default.yaml          # TOUS les paramètres (chemins, fenêtres, STFT, mel, CNN, seuils, graine)
@@ -133,16 +136,19 @@ detection-drone/
 │   │   ├── augment.py        # mixage SNR, gain, décalage, SpecAugment
 │   │   └── train_cnn.py      # boucle d'entraînement, arrêt anticipé, sauvegarde
 │   ├── evaluation/
+│   │   ├── evaluate.py       # point d'entrée unique de l'évaluation
 │   │   ├── metrics.py        # précision, rappel, F1, AUC, fausses alarmes/heure
 │   │   └── plots.py          # toutes les figures du rapport
 │   └── utils.py              # graine, logging, horodatage
 ├── notebooks/                # orchestration uniquement : appellent src/, pas de logique métier
+│   ├── 00_verification_colab.ipynb  # vérifie Drive, dépôt, versions
 │   ├── 01_donnees.ipynb
 │   ├── 02_baseline.ipynb
 │   ├── 03_cnn.ipynb
 │   └── 04_evaluation.ipynb
 ├── tests/                    # pytest sur signaux synthétiques
 ├── docs/
+│   ├── 00_squelette.md       # organisation du dépôt et de l'environnement
 │   ├── 01_donnees.md         # explication pédagogique de chaque étape (voir plus bas)
 │   ├── 02_baseline.md
 │   ├── 03_cnn.md
