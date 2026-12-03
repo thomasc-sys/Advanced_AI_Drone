@@ -1,0 +1,10 @@
+data/
+*.wav
+*.zip
+*.npy
+*.parquet
+*.pt
+.venv/
+__pycache__/
+.ipynb_checkpoints/
+.DS_Store
