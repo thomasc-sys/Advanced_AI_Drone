@@ -158,6 +158,7 @@ training:
   max_epochs: 30
   early_stopping_patience: 5     # époques sans amélioration de la F1 de validation
   max_train_minutes: 18          # budget GPU (T4) : on s'arrête avant 20 min
+  normalization_max_examples: 20000  # sous-échantillon fixe du train pour les statistiques log-mel
   num_workers: 2
   threshold: null                # à régler sur la validation
 
