@@ -47,11 +47,12 @@ Tous les paramètres sont dans `configs/default.yaml`.
 |---|---|---|
 | 0 | `00_verification_colab.ipynb` | vérifie l'environnement |
 | 1 | `01_donnees.ipynb` | fenêtres préparées et manifestes CSV (Drive) |
+| 1 (DDL) | `01_donnees_ddl.ipynb` | fenêtres de test DDL avec distances, manifeste `ddl_test_windows.csv` (Drive) |
 | 2 | `02_baseline.ipynb` | scores de validation de la baseline |
 | 3 | `03_cnn.ipynb` | CNN entraîné et ses scores de validation |
 | 4 | `04_evaluation.ipynb` | évaluation finale sur le test (une seule fois) et figures |
 
-Le notebook de l'étape 0 existe déjà. Ceux des étapes 1 à 4 seront ajoutés au fil du projet.
+Les notebooks 00, `01_donnees_ddl` et 03 existent. Les autres seront ajoutés au fil du projet.
 
 ## Développement local (tests sur signaux synthétiques)
 
