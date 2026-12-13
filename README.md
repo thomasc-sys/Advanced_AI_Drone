@@ -51,8 +51,9 @@ Tous les paramètres sont dans `configs/default.yaml`.
 | 2 | `02_baseline.ipynb` | scores de validation de la baseline |
 | 3 | `03_cnn.ipynb` | CNN entraîné et ses scores de validation |
 | 4 | `04_evaluation.ipynb` | évaluation finale sur le test (une seule fois) et figures |
+| 5 (distance) | `05_distance_ddl.ipynb` | CNN qui estime la distance du drone en mètres sur DDL (découpage par vol) |
 
-Les notebooks 00, `01_donnees_ddl` et 03 existent. Les autres seront ajoutés au fil du projet.
+Les notebooks 00, `01_donnees_ddl`, 03 et `05_distance_ddl` existent. Les autres seront ajoutés au fil du projet.
 
 ## Développement local (tests sur signaux synthétiques)
 

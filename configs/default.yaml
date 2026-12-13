@@ -196,6 +196,39 @@ augment:
     time_mask_max_frames: 10
 
 # -----------------------------------------------------------------------------
+# Estimation de la distance sur DDL (partie de Thomas, src/distance/)
+# Le CNN de Louis (log-mel, blocs conv) est réutilisé ; seule la sortie change :
+# une valeur, la distance en mètres (régression), au lieu de deux classes.
+# -----------------------------------------------------------------------------
+distance:
+  manifest_in: ddl_test_windows.csv          # sortie de 01_donnees_ddl.ipynb
+  manifest_out: ddl_distance_windows.csv     # même fenêtres + split par session
+  # Découpage PAR SESSION : toutes les fenêtres d'un vol vont du même côté, sinon le
+  # modèle reconnaîtrait le vol (bruit de fond, vent) au lieu d'apprendre la distance.
+  # Sessions triées par distance médiane, puis, dans chaque paquet de 6 sessions
+  # voisines, 1 en validation et 1 en test (tirées au hasard) : 24 / 6 / 6 sessions,
+  # et chaque split couvre toute la plage de distances.
+  sessions_per_block: 6
+  # Niveau : DDL montre un niveau qui ne baisse pas avec la distance (bruit ambiant
+  # différent d'un vol à l'autre). On ramène chaque fenêtre au même niveau RMS pour
+  # forcer le CNN à apprendre le timbre, pas le volume. false = ablation.
+  normalize_level: true
+  target_level_dbfs: -30.0
+  # Cible : distance / target_scale_m (valeurs de l'ordre de 1, plus stables à apprendre).
+  target_scale_m: 100.0
+  loss: l1                     # erreur absolue moyenne : directement l'erreur en mètres
+  batch_size: 64
+  learning_rate: 1.0e-3
+  weight_decay: 1.0e-4
+  max_epochs: 40
+  early_stopping_patience: 6   # époques sans baisse de l'erreur de validation
+  max_train_minutes: 15
+  spec_augment: true           # masques temps/fréquence de augment.specaugment
+  model_name: distance_cnn.pt
+  predictions_val: distance_predictions_val.csv
+  predictions_test: distance_predictions_test.csv
+
+# -----------------------------------------------------------------------------
 # Évaluation (src/evaluation/)
 # -----------------------------------------------------------------------------
 evaluation:
