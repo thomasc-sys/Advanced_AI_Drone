@@ -116,6 +116,24 @@ Même découpage que la v2 : **mêmes vols de validation**, donc comparaison dir
 sépare l'effet du log et celui du lissage (v2 / v3, brut / lissé). Le test ayant déjà servi
 pour la v2, un éventuel test v3 doit être présenté comme **réutilisé**.
 
+Résultats v3 (validation, mêmes 6 vols que la v2) :
+
+| Variante | Erreur moyenne | Erreur médiane | R² |
+|---|---|---|---|
+| v2 brut | 14,3 m | 11,3 m | 0,86 |
+| **v2 + lissage (N = 6, 3 s)** | **11,8 m** | **9,8 m** | **0,92** |
+| v3 (log) brut | 16,9 m | 11,7 m | 0,78 |
+| v3 (log) + lissage (3 s) | 13,3 m | 9,7 m | 0,88 |
+
+- **Logarithme rejeté** : meilleur aux extrêmes visés (< 25 m : 10,5 m contre 16,4 m ; vers
+  100 m : 12,7 m contre 20,5 m) mais nettement moins bon vers 175 m (30,7 m contre 20,9 m) ;
+  en erreur relative, une grosse erreur lointaine coûte peu. Validation instable (17 à 28 m).
+- **Lissage retenu** : environ -2,5 m sur les deux versions ; l'erreur baisse encore à 3 s
+  (limite choisie pour garder un retard acceptable).
+- **Version retenue : modèle v2 + lissage.** La section test du notebook 05c applique ce
+  lissage aux prédictions de test v2 déjà enregistrées (aucun modèle relancé) ; le test est
+  alors regardé une seconde fois, ce qu'il faut écrire dans le rapport.
+
 ## Règle du test
 
 Le test (6 vols) n'est évalué **qu'une fois**, à la fin (`EVALUER_TEST = True`). Tous les
