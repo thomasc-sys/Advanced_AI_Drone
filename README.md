@@ -83,5 +83,5 @@ Hors Colab, les chemins pointent vers `data/` à la racine du dépôt, un dossie
 |---|---|---|
 | DADS (Hugging Face `geronimobasso/drone-audio-detection-samples`) | entraînement / validation | MIT |
 | ESC-50 | négatifs difficiles (entraînement / validation) | CC BY-NC |
-| DDL, Université de Surrey (Zenodo 6459183) | test uniquement | CC BY 4.0 |
+| DDL, Université de Surrey (Zenodo 6459183) | détection : test uniquement ; distance : entraînement, validation et test, par vols séparés | CC BY 4.0 |
 | IDMT-TRAFFIC (Zenodo 7551553, optionnel) | test uniquement | CC BY-NC-ND 4.0 |

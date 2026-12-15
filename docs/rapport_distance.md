@@ -18,6 +18,14 @@ extraits consécutifs), on obtient 11 610 fenêtres de 0,5 s réparties dans 36 
 Mini 2 (6 887 fenêtres, jusqu'à 150 m) et 12 vols du Phantom 4 Pro (4 723 fenêtres, jusqu'à
 249 m). La majorité des fenêtres se situe entre 25 et 125 m ; au-delà, les données sont rares.
 
+Les deux jeux de données du projet n'ont pas le même rôle selon la tâche. Pour la détection
+(drone ou pas), la règle harmonique et le CNN de détection apprennent sur DADS, qui contient des
+drones et des sons sans drone mais pas de distance, et sont évalués sur DDL. Pour l'estimation
+de distance, seul DDL fournit la distance : il sert donc à la fois à l'entraînement et à
+l'évaluation, avec des vols différents pour chaque rôle (section 3.1). Le modèle de distance est
+distinct des détecteurs et n'est pas utilisé par eux : l'examen de détection sur DDL reste fait
+sur des sons que les détecteurs n'ont jamais entendus.
+
 Une observation a orienté la suite. Le niveau sonore des fenêtres ne diminue pas avec la
 distance : pour le Mini 2, le niveau médian passe de -56 dBFS vers 25 m à -33 dBFS vers 125 m.
 Le niveau enregistré dépend donc surtout des conditions de chaque vol (vent, bruit ambiant),
