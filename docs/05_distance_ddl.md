@@ -87,6 +87,35 @@ tirés parmi les 34 autres vols. Décision prise sur la validation ; le test n'a
 Comme les vols de validation changent entre v1 et v2, le notebook compare aussi l'erreur
 **vol par vol**, sur les vols présents dans les deux validations.
 
+Résultats v2 (Colab) :
+
+| | Erreur moyenne | Erreur médiane | R² |
+|---|---|---|---|
+| Validation (6 vols) | 14,3 m | 11,3 m | 0,86 |
+| **Test (6 vols, évalué une fois)** | **18,4 m** | **13,7 m** | **0,58** |
+| Test, référence « moyenne » | 39,4 m | 30,6 m | < 0 |
+| Test, référence « volume » | 39,7 m | 31,9 m | < 0 |
+
+- Sur les 2 vols communs aux validations v1 et v2, pas de gain (11,4 m puis 14,9 m) : la v2
+  corrige la **mesure** (plus d'extrapolation impossible), pas l'apprentissage du son.
+- Sur le test, l'erreur grandit avec la distance (13 m vers 25–75 m, 26 m à 150 m) et le
+  modèle ramène ses réponses vers le milieu : +35 m sous 25 m, -20 m à 150 m.
+- **Le test v2 est le résultat officiel** : il a été mesuré avant toute autre décision.
+
+### v3 — `05c_distance_ddl_v3.ipynb`
+
+Deux changements, décidés sur la validation v2 :
+1. **cible logarithmique** (`distance.target_transform: log`) : le réseau apprend
+   log(1 + distance) ; la perte L1 devient une erreur relative. But : réduire le « retour vers
+   le milieu » aux extrêmes. Réentraînement nécessaire.
+2. **lissage temporel** (`smooth_predictions`) : médiane des N dernières prédictions du même vol,
+   fenêtres consécutives seulement, sans regarder le futur (comme en temps réel). N est choisi
+   sur la validation parmi `distance.smoothing_candidates` (au plus 3 s de retard).
+
+Même découpage que la v2 : **mêmes vols de validation**, donc comparaison directe. Le notebook
+sépare l'effet du log et celui du lissage (v2 / v3, brut / lissé). Le test ayant déjà servi
+pour la v2, un éventuel test v3 doit être présenté comme **réutilisé**.
+
 ## Règle du test
 
 Le test (6 vols) n'est évalué **qu'une fois**, à la fin (`EVALUER_TEST = True`). Tous les

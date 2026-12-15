@@ -136,23 +136,55 @@ def _features(
     return features if stats is None else normalize_log_mel(features, stats)
 
 
+def encode_target(distance_m: NDArray[np.floating], cfg: Mapping[str, Any]) -> NDArray[np.float64]:
+    """Distance (m) -> valeur que le réseau apprend à prédire.
+
+    - `linear` (v1, v2) : distance / `target_scale_m` ; la perte L1 est alors une erreur en
+      mètres, la même à 20 m et à 200 m ;
+    - `log` (v3) : log(1 + distance) ; la perte L1 devient une erreur RELATIVE (se tromper de
+      10 m à 20 m coûte autant que de 100 m à 200 m), plus proche de la physique : le son
+      s'atténue en fonction du logarithme de la distance (environ -6 dB par doublement).
+
+    Paramètres
+    ----------
+    distance_m : distances en mètres.
+    cfg : section `distance` de la configuration (`target_transform`, `target_scale_m`).
+
+    Retour
+    ------
+    Cibles du réseau, même forme.
+    """
+    distance_m = np.asarray(distance_m, dtype=np.float64)
+    if cfg.get("target_transform", "linear") == "log":
+        return np.log1p(distance_m)
+    return distance_m / float(cfg["target_scale_m"])
+
+
+def decode_target(output: NDArray[np.floating], cfg: Mapping[str, Any]) -> NDArray[np.float64]:
+    """Sortie du réseau -> distance en mètres (inverse de `encode_target`)."""
+    output = np.asarray(output, dtype=np.float64)
+    if cfg.get("target_transform", "linear") == "log":
+        return np.expm1(output)
+    return output * float(cfg["target_scale_m"])
+
+
 @torch.no_grad()
 def _predict(
     model: nn.Module,
     extractor: LogMelExtractor,
     stats: FeatureNormalization,
     waves: NDArray[np.float32],
-    batch_size: int,
-    scale_m: float,
+    cfg: Mapping[str, Any],
     device: torch.device,
 ) -> NDArray[np.float64]:
     """Distances prédites (m) pour un tableau de fenêtres."""
     model.eval()
     out = []
+    batch_size = int(cfg["batch_size"])
     for start in range(0, len(waves), batch_size):
         batch = torch.from_numpy(waves[start : start + batch_size]).to(device)
         out.append(model(_features(extractor, batch, stats)).squeeze(1).cpu().numpy())
-    return np.concatenate(out).astype(np.float64) * scale_m
+    return decode_target(np.concatenate(out), cfg)
 
 
 def _prediction_table(rows: pd.DataFrame, predicted_m: NDArray[np.float64]) -> pd.DataFrame:
@@ -160,6 +192,8 @@ def _prediction_table(rows: pd.DataFrame, predicted_m: NDArray[np.float64]) -> p
     table = rows[list(PREDICTION_COLUMNS)].reset_index(drop=True).copy()
     table["predicted"] = predicted_m
     table["error"] = table["predicted"] - table["distance"]
+    if "seq_start" in rows.columns:  # ordre dans le vol : sert au lissage temporel
+        table.insert(2, "seq_start", rows["seq_start"].to_numpy())
     return table
 
 
@@ -196,8 +230,10 @@ def train_distance_cnn(
     set_seed(int(config["seed"]))
     device = torch.device(device or ("cuda" if torch.cuda.is_available() else "cpu"))
     rate = int(config["audio"]["sample_rate_hz"])
-    scale_m = float(cfg["target_scale_m"])
     batch_size = int(cfg["batch_size"])
+    # Nom de la perte d'entraînement dans l'historique : en mètres seulement en linéaire.
+    train_key = "train_mae_m" if cfg.get("target_transform", "linear") == "linear" else "train_loss"
+    loss_unit = float(cfg["target_scale_m"]) if train_key == "train_mae_m" else 1.0
 
     train_rows = manifest[manifest["split"] == "train"].reset_index(drop=True)
     val_rows = manifest[manifest["split"] == "val"].reset_index(drop=True)
@@ -205,7 +241,9 @@ def train_distance_cnn(
         raise ValueError("Fuite : une session est à la fois en train et en validation.")
     train_waves = prepare_inputs(train_rows, prepared_root, config)
     val_waves = prepare_inputs(val_rows, prepared_root, config)
-    train_target = torch.tensor(train_rows["distance"].to_numpy() / scale_m, dtype=torch.float32)
+    train_target = torch.tensor(
+        encode_target(train_rows["distance"].to_numpy(), cfg), dtype=torch.float32
+    )
     log.info("Entraînement sur %s : train=%d, val=%d", device, len(train_rows), len(val_rows))
 
     extractor = LogMelExtractor(rate, config["logmel"]).to(device)
@@ -242,12 +280,11 @@ def train_distance_cnn(
             loss.backward()
             optimizer.step()
             losses.append(float(loss.detach()))
-        predicted = _predict(model, extractor, stats, val_waves, batch_size, scale_m, device)
+        predicted = _predict(model, extractor, stats, val_waves, cfg, device)
         val_mae = float(np.mean(np.abs(predicted - val_rows["distance"].to_numpy())))
-        history.append(
-            {"epoch": epoch, "train_mae_m": float(np.mean(losses)) * scale_m, "val_mae_m": val_mae}
-        )
-        log.info("Époque %d : train %.1f m, val %.1f m", epoch, np.mean(losses) * scale_m, val_mae)
+        train_value = float(np.mean(losses)) * loss_unit
+        history.append({"epoch": epoch, train_key: train_value, "val_mae_m": val_mae})
+        log.info("Époque %d : %s %.3f, val %.1f m", epoch, train_key, train_value, val_mae)
         if val_mae < best_mae:
             best_mae, patience = val_mae, 0
             best_state = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
@@ -272,7 +309,7 @@ def train_distance_cnn(
         },
         model_path,
     )
-    predicted = _predict(model, extractor, stats, val_waves, batch_size, scale_m, device)
+    predicted = _predict(model, extractor, stats, val_waves, cfg, device)
     validation_predictions_path = Path(validation_predictions_path)
     _prediction_table(val_rows, predicted).to_csv(validation_predictions_path, index=False)
     return DistanceTrainingResult(
@@ -315,8 +352,5 @@ def predict_distance(
     stats = FeatureNormalization(**checkpoint["normalization"])
     rows = rows.reset_index(drop=True)
     waves = prepare_inputs(rows, prepared_root, config)
-    cfg = config["distance"]
-    predicted = _predict(
-        model, extractor, stats, waves, int(cfg["batch_size"]), float(cfg["target_scale_m"]), device
-    )
+    predicted = _predict(model, extractor, stats, waves, config["distance"], device)
     return _prediction_table(rows, predicted)

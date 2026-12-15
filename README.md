@@ -53,6 +53,7 @@ Tous les paramètres sont dans `configs/default.yaml`.
 | 4 | `04_evaluation.ipynb` | évaluation finale sur le test (une seule fois) et figures |
 | 5 (distance) | `05_distance_ddl.ipynb` | CNN qui estime la distance du drone en mètres sur DDL (découpage par vol) |
 | 5b (distance) | `05b_distance_ddl_v2.ipynb` | itération 2 : vols extrêmes gardés en entraînement, comparaison avec la v1 |
+| 5c (distance) | `05c_distance_ddl_v3.ipynb` | itération 3 : cible logarithmique + lissage temporel, comparaison avec la v2 sur les mêmes vols |
 
 Les notebooks 00, `01_donnees_ddl`, 03 et `05_distance_ddl` existent. Les autres seront ajoutés au fil du projet.
 

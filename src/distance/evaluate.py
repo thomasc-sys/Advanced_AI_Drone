@@ -162,3 +162,85 @@ def errors_by_session(predictions: pd.DataFrame, name: str) -> pd.DataFrame:
         distance_mediane_m=("distance", "median"),
         **{f"erreur_{name}_m": ("error", lambda e: float(np.abs(e).mean()))},
     )
+
+
+# ---------------------------------------------------------------------------
+# Lissage temporel (v3)
+# ---------------------------------------------------------------------------
+def _window_order(predictions: pd.DataFrame) -> pd.Series:
+    """Numéro du premier extrait de chaque fenêtre (colonne `seq_start`, sinon lu dans
+    `window_id`, qui se termine par ce numéro sur 6 chiffres : `ddl_<vol>_<numéro>`)."""
+    if "seq_start" in predictions.columns:
+        return predictions["seq_start"].astype(int)
+    return predictions["window_id"].str[-6:].astype(int)
+
+
+def smooth_predictions(
+    predictions: pd.DataFrame, n_windows: int, snippets_per_window: int
+) -> pd.DataFrame:
+    """Remplace chaque prédiction par la médiane des `n_windows` dernières du même vol.
+
+    Pourquoi : un capteur réel écoute en continu ; la distance d'un drone ne change pas
+    beaucoup en quelques secondes, alors que l'erreur d'une fenêtre de 0,5 s à la suivante
+    est en partie aléatoire. La médiane de plusieurs fenêtres en compense une partie.
+
+    Choix : fenêtre GLISSANTE vers le passé seulement (comme en temps réel : on n'utilise
+    pas le futur) ; la médiane plutôt que la moyenne, pour ignorer une fenêtre aberrante ;
+    on repart de zéro à chaque trou dans la séquence (fenêtres non consécutives).
+
+    Paramètres
+    ----------
+    predictions : tableau avec `session`, `window_id` (ou `seq_start`), `distance`,
+        `predicted`.
+    n_windows : nombre de fenêtres de la médiane (1 = pas de lissage).
+    snippets_per_window : extraits DDL par fenêtre (5) : deux fenêtres consécutives ont des
+        `seq_start` distants de cette valeur.
+
+    Retour
+    ------
+    Copie avec `predicted` lissé, `error` recalculée et `predicted_raw` (valeur d'origine).
+    """
+    out = predictions.copy()
+    out["predicted_raw"] = out["predicted"]
+    order = _window_order(out)
+    out = out.assign(_order=order).sort_values(["session", "_order"])
+    gap = out.groupby("session")["_order"].diff().ne(snippets_per_window)
+    segment = gap.cumsum()
+    out["predicted"] = (
+        out.groupby(segment)["predicted_raw"]
+        .rolling(n_windows, min_periods=1)
+        .median()
+        .reset_index(level=0, drop=True)
+    )
+    out["error"] = out["predicted"] - out["distance"]
+    return out.drop(columns="_order").sort_index()
+
+
+def smoothing_curve(
+    predictions: pd.DataFrame, candidates: list[int], snippets_per_window: int, window_s: float
+) -> pd.DataFrame:
+    """Erreur moyenne et médiane (m) selon le nombre de fenêtres lissées.
+
+    Paramètres
+    ----------
+    predictions : prédictions de VALIDATION (c'est là qu'on choisit N).
+    candidates : valeurs de N à essayer.
+    snippets_per_window : extraits DDL par fenêtre (5).
+    window_s : durée d'une fenêtre (0,5 s), pour exprimer le retard en secondes.
+
+    Retour
+    ------
+    Une ligne par N : `retard_max_s`, `mae_m`, `median_ae_m`.
+    """
+    rows = []
+    for n in candidates:
+        error = smooth_predictions(predictions, n, snippets_per_window)["error"].abs()
+        rows.append(
+            {
+                "n_fenetres": n,
+                "retard_max_s": n * window_s,
+                "mae_m": error.mean(),
+                "median_ae_m": error.median(),
+            }
+        )
+    return pd.DataFrame(rows).set_index("n_fenetres").round(2)

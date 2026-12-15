@@ -218,6 +218,9 @@ distance:
   # forcer le CNN à apprendre le timbre, pas le volume. false = ablation.
   normalize_level: true
   target_level_dbfs: -30.0
+  # Cible apprise : "linear" = distance / target_scale_m (v1, v2) ; "log" = log(1 + distance)
+  # (v3) : la perte devient une erreur relative. Le notebook v3 passe à "log".
+  target_transform: linear
   # Cible : distance / target_scale_m (valeurs de l'ordre de 1, plus stables à apprendre).
   target_scale_m: 100.0
   loss: l1                     # erreur absolue moyenne : directement l'erreur en mètres
@@ -228,6 +231,10 @@ distance:
   early_stopping_patience: 6   # époques sans baisse de l'erreur de validation
   max_train_minutes: 15
   spec_augment: true           # masques temps/fréquence de augment.specaugment
+  # Lissage temporel (v3) : médiane des prédictions sur les N dernières fenêtres du même vol
+  # (fenêtres consécutives seulement). N choisi sur la VALIDATION parmi ces valeurs ;
+  # N = 6 fenêtres = 3 s de retard au plus, acceptable pour un capteur qui écoute en continu.
+  smoothing_candidates: [1, 2, 3, 4, 5, 6]
   model_name: distance_cnn.pt
   predictions_val: distance_predictions_val.csv
   predictions_test: distance_predictions_test.csv
