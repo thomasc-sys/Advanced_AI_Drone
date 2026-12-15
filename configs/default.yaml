@@ -209,6 +209,10 @@ distance:
   # voisines, 1 en validation et 1 en test (tirées au hasard) : 24 / 6 / 6 sessions,
   # et chaque split couvre toute la plage de distances.
   sessions_per_block: 6
+  # Itération 2 : garder en train le vol le plus proche et le plus lointain, pour que le
+  # modèle connaisse toute la plage de distances (false = découpage de la v1).
+  # Le notebook v2 le passe à true ; la valeur par défaut reproduit la v1.
+  keep_extreme_sessions_in_train: false
   # Niveau : DDL montre un niveau qui ne baisse pas avec la distance (bruit ambiant
   # différent d'un vol à l'autre). On ramène chaque fenêtre au même niveau RMS pour
   # forcer le CNN à apprendre le timbre, pas le volume. false = ablation.

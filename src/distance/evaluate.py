@@ -144,3 +144,21 @@ def plot_predictions(
     fig.tight_layout()
     fig.savefig(path, dpi=int(config["evaluation"]["figure_dpi"]))
     return fig
+
+
+def errors_by_session(predictions: pd.DataFrame, name: str) -> pd.DataFrame:
+    """Erreur absolue moyenne de chaque vol (sert à comparer deux versions vol par vol).
+
+    Paramètres
+    ----------
+    predictions : tableau avec `session`, `distance`, `error`.
+    name : nom de la version (ex. `v1`), utilisé dans le nom de colonne.
+
+    Retour
+    ------
+    Une ligne par session : `distance_mediane_m`, `erreur_<name>_m`.
+    """
+    return predictions.groupby("session").agg(
+        distance_mediane_m=("distance", "median"),
+        **{f"erreur_{name}_m": ("error", lambda e: float(np.abs(e).mean()))},
+    )

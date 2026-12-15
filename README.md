@@ -52,6 +52,7 @@ Tous les paramètres sont dans `configs/default.yaml`.
 | 3 | `03_cnn.ipynb` | CNN entraîné et ses scores de validation |
 | 4 | `04_evaluation.ipynb` | évaluation finale sur le test (une seule fois) et figures |
 | 5 (distance) | `05_distance_ddl.ipynb` | CNN qui estime la distance du drone en mètres sur DDL (découpage par vol) |
+| 5b (distance) | `05b_distance_ddl_v2.ipynb` | itération 2 : vols extrêmes gardés en entraînement, comparaison avec la v1 |
 
 Les notebooks 00, `01_donnees_ddl`, 03 et `05_distance_ddl` existent. Les autres seront ajoutés au fil du projet.
 

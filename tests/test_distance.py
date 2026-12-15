@@ -86,6 +86,19 @@ def test_split_by_session_covers_all_distances(fake_ddl):
     pd.testing.assert_frame_equal(sessions, split_sessions(manifest, 4, 42))
 
 
+def test_keep_extremes_forces_nearest_and_farthest_in_train(fake_ddl):
+    manifest, _ = fake_ddl
+    sessions = split_sessions(manifest, 4, 42, keep_extremes=True)
+    nearest = sessions.loc[sessions["distance_min_m"].idxmin()]
+    farthest = sessions.loc[sessions["distance_max_m"].idxmax()]
+    assert nearest["split"] == farthest["split"] == "train"
+    # Les 10 autres sessions : 2 paquets complets de 4 + 1 de 2 (tout en train).
+    assert sessions["split"].value_counts().to_dict() == {"train": 8, "val": 2, "test": 2}
+    # Sans l'option, on retrouve exactement le découpage v1.
+    v1 = split_sessions(manifest, 4, 42)
+    pd.testing.assert_frame_equal(v1, split_sessions(manifest, 4, 42, keep_extremes=False))
+
+
 def test_load_and_normalize_level(fake_ddl):
     manifest, prepared = fake_ddl
     rows = manifest.sample(15, random_state=0)

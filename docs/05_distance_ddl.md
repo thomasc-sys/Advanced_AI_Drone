@@ -58,6 +58,35 @@ volume tiré au hasard par vol), le CNN atteint 14 m d'erreur moyenne en validat
 53 m pour la référence « niveau sonore » et 60 m pour la moyenne. Le pipeline apprend donc bien
 la forme du spectre et pas le volume. Les vrais chiffres viendront de Colab.
 
+## Itérations
+
+### v1 — `05_distance_ddl.ipynb` (résultats conservés dans le notebook)
+
+Validation : 6 vols, 2 102 fenêtres, entraînement en 2 min (28 époques).
+
+| Méthode | Erreur moyenne | Erreur médiane | R² |
+|---|---|---|---|
+| **CNN** | **24,3 m** | **14,0 m** | **0,68** |
+| Moyenne du train | 38,2 m | 18,7 m | ≈ 0 |
+| Volume (droite) | 40,8 m | 18,7 m | < 0 |
+
+- Le CNN bat nettement les deux références ; la référence « volume » fait moins bien que la
+  moyenne : dans DDL, le volume ne renseigne pas sur la distance (choix de le neutraliser validé).
+- Entre 25 et 100 m : 9 à 24 m d'erreur.
+- **Problème identifié** : le vol le plus lointain (310321-T014, ~248 m) est tombé en
+  validation, alors que l'entraînement s'arrêtait à 199 m. Erreur de 79 m sur ce vol, toujours
+  sous-estimée : le réseau ne sait pas **extrapoler** hors de la plage apprise. Sans ce vol,
+  l'erreur moyenne serait d'environ 16 m.
+
+### v2 — `05b_distance_ddl_v2.ipynb`
+
+Un seul changement : le vol qui descend le plus près et celui qui va le plus loin restent
+toujours en entraînement (`distance.keep_extreme_sessions_in_train`). Validation et test sont
+tirés parmi les 34 autres vols. Décision prise sur la validation ; le test n'a pas été utilisé.
+
+Comme les vols de validation changent entre v1 et v2, le notebook compare aussi l'erreur
+**vol par vol**, sur les vols présents dans les deux validations.
+
 ## Règle du test
 
 Le test (6 vols) n'est évalué **qu'une fois**, à la fin (`EVALUER_TEST = True`). Tous les

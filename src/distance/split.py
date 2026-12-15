@@ -34,7 +34,9 @@ def summarize_sessions(manifest: pd.DataFrame) -> pd.DataFrame:
     return summary.sort_values("distance_median_m").reset_index()
 
 
-def split_sessions(manifest: pd.DataFrame, sessions_per_block: int, seed: int) -> pd.DataFrame:
+def split_sessions(
+    manifest: pd.DataFrame, sessions_per_block: int, seed: int, keep_extremes: bool = False
+) -> pd.DataFrame:
     """Attribue chaque session à train, val ou test, en couvrant toute la plage de distances.
 
     Méthode (stratification par distance) : sessions triées par distance médiane, puis
@@ -42,11 +44,17 @@ def split_sessions(manifest: pd.DataFrame, sessions_per_block: int, seed: int) -
     une session tirée au hasard va en validation, une autre en test, le reste en train.
     Ainsi, val et test contiennent chacun des vols proches ET lointains.
 
+    Itération 2 (`keep_extremes=True`) : la session qui va le plus près du micro et celle
+    qui va le plus loin restent TOUJOURS en train. Pourquoi : un réseau de régression
+    prédit mal hors de la plage vue à l'entraînement. En v1, le vol à 248 m était tombé en
+    validation alors que le train s'arrêtait à 199 m (79 m d'erreur sur ce vol).
+
     Paramètres
     ----------
     manifest : manifeste DDL.
     sessions_per_block : taille des paquets (6 : 4 train, 1 val, 1 test).
     seed : graine du projet (tirage reproductible).
+    keep_extremes : garder en train les deux sessions extrêmes (False = découpage v1).
 
     Retour
     ------
@@ -57,8 +65,15 @@ def split_sessions(manifest: pd.DataFrame, sessions_per_block: int, seed: int) -
     sessions = summarize_sessions(manifest)
     rng = np.random.default_rng(seed)
     split = np.full(len(sessions), "train", dtype=object)
-    for start in range(0, len(sessions), sessions_per_block):
-        block = np.arange(start, min(start + sessions_per_block, len(sessions)))
+    candidates = np.arange(len(sessions))
+    if keep_extremes:
+        extremes = {
+            int(sessions["distance_min_m"].idxmin()),
+            int(sessions["distance_max_m"].idxmax()),
+        }
+        candidates = np.array([i for i in candidates if i not in extremes])
+    for start in range(0, len(candidates), sessions_per_block):
+        block = candidates[start : start + sessions_per_block]
         if len(block) < 3:
             continue  # dernier paquet incomplet : tout en train
         val_index, test_index = rng.choice(block, size=2, replace=False)
