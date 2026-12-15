@@ -134,6 +134,16 @@ Résultats v3 (validation, mêmes 6 vols que la v2) :
   lissage aux prédictions de test v2 déjà enregistrées (aucun modèle relancé) ; le test est
   alors regardé une seconde fois, ce qu'il faut écrire dans le rapport.
 
+Test, modèle v2 + lissage (N = 6 choisi sur la validation ; test regardé une 2e fois) :
+
+| | Erreur moyenne | Erreur médiane | R² |
+|---|---|---|---|
+| v2 brut (officiel) | 18,4 m | 13,7 m | 0,58 |
+| **v2 + lissage 3 s** | **15,8 m** | **12,5 m** | **0,69** |
+
+Gain du lissage sur le test (-2,5 m) identique à celui de la validation : il n'a pas été
+« ajusté » aux vols de validation.
+
 ## Règle du test
 
 Le test (6 vols) n'est évalué **qu'une fois**, à la fin (`EVALUER_TEST = True`). Tous les
