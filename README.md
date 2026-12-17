@@ -7,10 +7,39 @@ Projet de groupe, cours Advanced AI (master X-HEC). On compare deux détecteurs 
    adaptatif au bruit ;
 2. un **petit CNN** entraîné sur des spectrogrammes log-mel.
 
+En complément, un second CNN estime la **distance du drone en mètres** sur les vols DDL.
+
 Le cahier des charges complet est dans [CLAUDE.md](CLAUDE.md).
 
-> État : préparation DADS implémentée et à valider sur Colab ; les étapes baseline et
-> évaluation du détecteur restent à réaliser.
+> État : toutes les étapes sont réalisées (données, baseline, CNN, évaluation finale sur le
+> test DDL, estimation de distance).
+
+## Résultats
+
+**Validation DADS** (88 207 fenêtres, seuil choisi par F1 maximale sur la validation) :
+
+| Méthode | F1 | Rappel | Précision | Fausses alarmes | AUC |
+|---|---|---|---|---|---|
+| Baseline harmonique (τ = 7 dB) | 0,858 | 88,2 % | 83,5 % | 13,7 % | 0,931 |
+| CNN | 0,973 | 96,4 % | 98,2 % | 1,4 % | 0,997 |
+
+Le découpage DADS ne regroupe que les doublons exacts (DADS ne donne pas la source des
+extraits) : la validation du CNN est probablement optimiste.
+
+**Test DDL** (11 610 fenêtres, seuils figés, évalué une seule fois). DDL ne contient que des
+sons de drone : seul le rappel a un sens.
+
+| Méthode | Rappel global | PRO4 | MINI |
+|---|---|---|---|
+| Baseline harmonique | 39,9 % | 73,3 % | 16,9 % |
+| CNN | 17,3 % | 2,2 % | 27,7 % |
+
+Au-delà de 125 m, les deux méthodes ne détectent presque plus rien. Le CNN chute fortement
+hors de DADS (changement de domaine). Détails : [docs/04_evaluation.md](docs/04_evaluation.md).
+
+**Distance** (6 vols de test jamais vus) : erreur moyenne de 18,4 m (médiane 13,7 m), contre
+environ 39 m pour des références simples ; 15,8 m avec un lissage sur 3 s. Détails :
+[docs/rapport_distance.md](docs/rapport_distance.md).
 
 ## Organisation
 
@@ -56,7 +85,9 @@ Tous les paramètres sont dans `configs/default.yaml`.
 | 5b (distance) | `05b_distance_ddl_v2.ipynb` | itération 2 : vols extrêmes gardés en entraînement, comparaison avec la v1 |
 | 5c (distance) | `05c_distance_ddl_v3.ipynb` | itération 3 : cible logarithmique + lissage temporel, comparaison avec la v2 sur les mêmes vols |
 
-Les notebooks 00, `01_donnees_ddl`, 03 et `05_distance_ddl` existent. Les autres seront ajoutés au fil du projet.
+Les notebooks récupèrent le code de la branche `main` ; `01_donnees` et `03_cnn` supposent le
+dépôt déjà présent dans `/content/Advanced_AI_Drone`. Tous sont enregistrés avec leurs sorties
+Colab, sauf `00_verification_colab`, `01_donnees` et `03_cnn`.
 
 ## Développement local (tests sur signaux synthétiques)
 
@@ -83,6 +114,6 @@ Hors Colab, les chemins pointent vers `data/` à la racine du dépôt, un dossie
 | Jeu | Rôle | Licence |
 |---|---|---|
 | DADS (Hugging Face `geronimobasso/drone-audio-detection-samples`) | entraînement / validation | MIT |
-| ESC-50 | négatifs difficiles (entraînement / validation) | CC BY-NC |
+| ESC-50 | prévu comme négatifs difficiles, non utilisé | CC BY-NC |
 | DDL, Université de Surrey (Zenodo 6459183) | détection : test uniquement ; distance : entraînement, validation et test, par vols séparés | CC BY 4.0 |
-| IDMT-TRAFFIC (Zenodo 7551553, optionnel) | test uniquement | CC BY-NC-ND 4.0 |
+| IDMT-TRAFFIC (Zenodo 7551553) | prévu pour tester le bruit routier, non utilisé | CC BY-NC-ND 4.0 |
