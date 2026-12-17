@@ -88,6 +88,27 @@ réservé à la dernière étape d'évaluation.
   participe à aucune décision. La limite de temps arrête les mises à jour entre lots ;
   le temps effectif dépend aussi des accès Drive et de la taille de validation.
 
+## Résultats sur la validation DADS
+
+Le notebook est enregistré sans sorties : l'entraînement a tourné sur le Colab de Louis, qui
+a déposé ses résultats sur le Drive (`results/cnn_validation_scores.csv`, 88 207 fenêtres
+dont 38 797 drones, et `models/cnn_best.pt` avec le seuil choisi sur la validation).
+Les métriques officielles ont été calculées sur ces fichiers le 17/12 après-midi.
+
+| Métrique | Valeur |
+|---|---|
+| F1 | 0,973 |
+| Rappel | 96,4 % |
+| Précision | 98,2 % |
+| Fausses alarmes | 1,4 % |
+| AUC | 0,997 |
+
+Ce sont les chiffres du modèle évalué à l'étape 4 et présentés à l'oral. Le 17/12 vers 18 h,
+`cnn_best.pt` et `cnn_validation_scores.csv` ont été remplacés sur le Drive par un nouvel
+entraînement, non évalué sur le test. Recalculées sur ces nouveaux fichiers (seuil 0,491),
+les valeurs bougent à peine : F1 0,974, rappel 96,7 %, précision 98,1 %, fausses alarmes
+1,5 %, AUC 0,996. Le test n'a pas été relancé pour ne pas le regarder une deuxième fois.
+
 ## Pièges évités
 
 - **Durées audio variables** : l'entraînement ne suppose pas que les lignes brutes Hugging
