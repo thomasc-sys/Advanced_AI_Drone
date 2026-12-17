@@ -35,6 +35,9 @@ fenêtres d'un même enregistrement placées à la fois dans le train et la vali
 **Graine aléatoire (seed)** : le nombre qui initialise les générateurs pseudo-aléatoires.
 Avec la même graine, on obtient les mêmes tirages, donc des résultats reproductibles.
 
+**Hash audio** : empreinte SHA-256 de l'onde décodée, utilisée pour regrouper les doublons
+audio exacts dans le même split. Elle ne remplace pas un identifiant de session ou de source.
+
 **Log-mel** : représentation temps-fréquence dont l'énergie est regroupée en bandes selon
 l'échelle Mel, puis exprimée en logarithme. Elle forme une image compacte du son.
 

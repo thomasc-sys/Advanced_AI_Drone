@@ -41,8 +41,8 @@ audio:
   hop_s: 0.5
   # Clips plus courts que ce seuil : écartés (trop peu de signal pour compléter).
   min_clip_s: 0.25
-  # Clips entre min_clip_s et window_s : complétés par du zéro + bruit blanc faible,
-  # pour éviter un silence numérique parfait (qui n'existe jamais dans un vrai micro).
+  # Clips entre min_clip_s et window_s : la partie manquante est complétée par du bruit
+  # blanc faible, pour éviter un silence numérique parfait.
   pad_noise_dbfs: -70.0          # niveau RMS du bruit de complément (dB pleine échelle)
 
 # -----------------------------------------------------------------------------

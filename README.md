@@ -9,7 +9,8 @@ Projet de groupe, cours Advanced AI (master X-HEC). On compare deux détecteurs 
 
 Le cahier des charges complet est dans [CLAUDE.md](CLAUDE.md).
 
-> État : **étape 0 (squelette)**. Le pipeline n'est pas encore écrit.
+> État : préparation DADS implémentée et à valider sur Colab ; les étapes baseline et
+> évaluation du détecteur restent à réaliser.
 
 ## Organisation
 
@@ -46,7 +47,7 @@ Tous les paramètres sont dans `configs/default.yaml`.
 | Étape | Notebook | Produit |
 |---|---|---|
 | 0 | `00_verification_colab.ipynb` | vérifie l'environnement |
-| 1 | `01_donnees.ipynb` | fenêtres préparées et manifestes CSV (Drive) |
+| 1 | `01_donnees.ipynb` | fenêtres DADS préparées et manifeste train/validation (Drive) |
 | 1 (DDL) | `01_donnees_ddl.ipynb` | fenêtres de test DDL avec distances, manifeste `ddl_test_windows.csv` (Drive) |
 | 2 | `02_baseline.ipynb` | scores de validation de la baseline |
 | 3 | `03_cnn.ipynb` | CNN entraîné et ses scores de validation |

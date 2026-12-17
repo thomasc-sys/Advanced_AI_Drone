@@ -1,30 +1,29 @@
 # Étape 3 — CNN sur spectrogrammes log-mel
 
-## Interface des données (provisoire, à valider avec le responsable données)
+## Interface des données
 
-Le dataset Hugging Face DADS n'expose que les colonnes `audio` et `label` et n'a qu'un
-split `train`. Il ne fournit ni source par fichier ni identifiant de session : le membre
-responsable des données doit donc créer les fenêtres, calculer un hash de l'enregistrement
-d'origine, puis former les splits par groupe avant d'écrire ces artefacts.
+Le jeu Hugging Face DADS expose les colonnes `audio` et `label` dans un unique split
+`train`. Il ne fournit ni source par fichier ni identifiant de session. L'étape 1 décode
+l'audio, calcule un hash SHA-256 de l'onde mono décodée, prépare les fenêtres, puis forme
+les splits par groupe avant d'écrire les artefacts.
 
-Le contrat proposé pour les fenêtres préparées est :
+Le contrat des fenêtres préparées est :
 
-- un fichier NPY par split, par exemple `prepared/train.npy` et `prepared/val.npy` ;
-- chaque fichier est une matrice PCM `int16` de forme `(n_fenetres, 8000)` : audio mono,
+- un tableau unique `prepared/dads/dads.npy`, partagé par les splits ;
+- le tableau est une matrice PCM `int16` de forme `(n_fenetres, 8000)` : audio mono,
   16 kHz, 0,5 s ; les clips courts ont déjà été complétés ou écartés selon la règle commune ;
 - un CSV de manifeste contient au minimum `window_id`, `audio_path`, `audio_index`,
   `label`, `split` et `hash_audio` ; `source` et `distance` sont facultatifs ;
 - les chemins relatifs de `audio_path` sont résolus depuis le dossier `prepared` ;
 - une ligne se lit avec `NpyWindowStore(prepared_root, 8000).read_manifest_row(row)`.
 
-Exemple de ligne : `dads_000042,train.npy,42,1,train,sha256-du-clip`. Plusieurs fenêtres
-du même clip doivent porter le même `hash_audio` et rester dans un seul split. Les tableaux
-sont lus en mémoire mappée (`mmap`) : ils ne sont pas tous chargés dans la RAM. L'int16
-réduit l'espace par rapport au float32, mais la taille totale dépend du nombre de fenêtres ;
-le membre données doit vérifier qu'elle reste acceptable pour le Drive partagé.
+Exemple de ligne : `dads_000042_000,dads/dads.npy,42,1,train,sha256-du-clip`. Les fenêtres
+du même clip portent le même `hash_audio` et restent dans un seul split. Le SHA-256 protège
+contre les doublons exacts ; il ne remplace pas un identifiant de source/session, absent de
+DADS. Le tableau est lu en mémoire mappée (`mmap`) : il n'est pas chargé entièrement dans la
+RAM. L'int16 réduit l'espace par rapport au float32, mais la taille totale dépend du nombre
+de fenêtres et peut atteindre plusieurs gigaoctets.
 
-Ce contrat est une proposition, pas une description de fichiers déjà présents. Le
-responsable données peut l'adopter ou adapter le lecteur CNN avec son format réel.
 La validation bloque les hashes non renseignés et tout hash partagé entre train et val.
 Le test DDL ne sert ni à l'entraînement, ni au choix du seuil.
 

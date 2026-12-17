@@ -3,5 +3,6 @@
 remotezip>=0.12
 datasets>=3.0
 librosa>=0.10
+torchcodec>=0.2
 soundfile>=0.12
 PyYAML>=6.0
