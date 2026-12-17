@@ -47,11 +47,15 @@ Tous les paramètres sont dans `configs/default.yaml`.
 |---|---|---|
 | 0 | `00_verification_colab.ipynb` | vérifie l'environnement |
 | 1 | `01_donnees.ipynb` | fenêtres préparées et manifestes CSV (Drive) |
+| 1 (DDL) | `01_donnees_ddl.ipynb` | fenêtres de test DDL avec distances, manifeste `ddl_test_windows.csv` (Drive) |
 | 2 | `02_baseline.ipynb` | scores de validation de la baseline |
 | 3 | `03_cnn.ipynb` | CNN entraîné et ses scores de validation |
 | 4 | `04_evaluation.ipynb` | évaluation finale sur le test (une seule fois) et figures |
+| 5 (distance) | `05_distance_ddl.ipynb` | CNN qui estime la distance du drone en mètres sur DDL (découpage par vol) |
+| 5b (distance) | `05b_distance_ddl_v2.ipynb` | itération 2 : vols extrêmes gardés en entraînement, comparaison avec la v1 |
+| 5c (distance) | `05c_distance_ddl_v3.ipynb` | itération 3 : cible logarithmique + lissage temporel, comparaison avec la v2 sur les mêmes vols |
 
-Le notebook de l'étape 0 existe déjà. Ceux des étapes 1 à 4 seront ajoutés au fil du projet.
+Les notebooks 00, `01_donnees_ddl`, 03 et `05_distance_ddl` existent. Les autres seront ajoutés au fil du projet.
 
 ## Développement local (tests sur signaux synthétiques)
 
@@ -79,5 +83,5 @@ Hors Colab, les chemins pointent vers `data/` à la racine du dépôt, un dossie
 |---|---|---|
 | DADS (Hugging Face `geronimobasso/drone-audio-detection-samples`) | entraînement / validation | MIT |
 | ESC-50 | négatifs difficiles (entraînement / validation) | CC BY-NC |
-| DDL, Université de Surrey (Zenodo 6459183) | test uniquement | CC BY 4.0 |
+| DDL, Université de Surrey (Zenodo 6459183) | détection : test uniquement ; distance : entraînement, validation et test, par vols séparés | CC BY 4.0 |
 | IDMT-TRAFFIC (Zenodo 7551553, optionnel) | test uniquement | CC BY-NC-ND 4.0 |

@@ -67,26 +67,45 @@ datasets:
       - washing_machine
   ddl:
     url: https://zenodo.org/records/6459183/files/MLSP_2022_Real_Data.zip?download=1
-    role: test                   # TEST uniquement
+    # Taille exacte du zip annoncée par Zenodo (octets) : sert à vérifier le téléchargement.
+    zip_bytes: 12628837686
+    zip_name: MLSP_2022_Real_Data.zip
+    role: test                   # TEST uniquement (voir docs/01_donnees_ddl.md pour l'option B)
     native_sample_rate_hz: 96000
     n_channels: 8
-    snippet_s: 0.1               # durée d'un extrait (documentée, à vérifier)
-    # Voie conservée : un entier (0..7) ou "mean" (moyenne des 8 voies). À justifier à l'étape 1.
+    bytes_per_sample: 4          # échantillons 32 bits (vérifié : 307 200 octets = 9 600 × 8 × 4)
+    snippet_s: 0.1               # durée d'un extrait (vérifiée sur la liste du zip, 9/12/2026)
+    # Voie conservée : un entier (0..7) ou "mean" (moyenne des 8 voies).
+    # Voie 0 par défaut : la moyenne de micros espacés atténue certaines fréquences
+    # (interférences selon la direction du drone), une seule voie évite ce biais.
     channel: 0
     # Positions des champs dans le nom de fichier [début, fin) en caractères.
-    # Format DOCUMENTÉ, À VÉRIFIER sur les vrais fichiers à l'étape 1.
+    # VÉRIFIÉES sur les 62 103 noms du zip (9/12/2026) : la doc Zenodo annonce un horodatage
+    # de 13 caractères (0-12), mais il en fait 14 (AAAAMMJJhhmmss) ; tout est décalé d'un cran
+    # et les identifiants de vol et de session sont séparés par des tirets.
+    # Exemple : 20210331180849PRO41931490312878R310321-T012-006211.wav
     filename_fields:
-      timestamp: [0, 13]
-      label: [13, 17]            # MINI / PRO4 / XXXX
-      azimuth_deg: [17, 20]
-      distance_m: [20, 23]
-      altitude_m: [23, 26]
-      temperature_dk: [26, 30]   # dixièmes de kelvin
-      data_type: [30, 31]        # R (réel) / S (simulé)
-      flight_id: [31, 37]
-      session_id: [37, 43]
-      sequence_id: [43, 49]
+      timestamp: [0, 14]         # UTC, AAAAMMJJhhmmss (résolution 1 s)
+      label: [14, 18]            # MINI (DJI Mini 2) / PRO4 (DJI Phantom 4 Pro) / XXXX
+      azimuth_deg: [18, 21]
+      distance_m: [21, 24]
+      altitude_m: [24, 27]       # 11 noms ont une altitude illisible (« 0-0 ») : mise à vide
+      temperature_dk: [27, 31]   # dixièmes de kelvin (2878 = 287,8 K)
+      data_type: [31, 32]        # R (réel) / S (simulé)
+      flight_id: [32, 38]        # en pratique la date JJMMAA (290321 ou 310321)
+      session_id: [39, 43]       # T004, T012... (le dossier du zip vaut flight_id-session_id)
+      sequence_id: [44, 50]      # numéro de l'extrait dans la session : sert au recollage
     no_drone_label: XXXX
+    drone_labels: [MINI, PRO4]
+    # Sous-dossier de `prepared` (Drive) qui reçoit un tableau .npy par session.
+    prepared_subdir: ddl
+    manifest_name: ddl_test_windows.csv
+    inventory_name: ddl_inventaire_extraits.csv
+    continuity_name: ddl_rapport_continuite.csv
+    # Contrôle des raccords : rapport entre le plus grand saut d'amplitude à un raccord
+    # entre deux extraits et le plus grand saut ailleurs dans la fenêtre. Au-dessus de ce
+    # seuil, la fenêtre est signalée (pas écartée) dans le rapport de continuité.
+    jump_ratio_alert: 3.0
   idmt:
     zenodo_record: 7551553
     role: test                   # TEST uniquement, licence « pour évaluation »
@@ -175,6 +194,50 @@ augment:
     freq_mask_max_bins: 8
     n_time_masks: 2
     time_mask_max_frames: 10
+
+# -----------------------------------------------------------------------------
+# Estimation de la distance sur DDL (partie de Thomas, src/distance/)
+# Le CNN de Louis (log-mel, blocs conv) est réutilisé ; seule la sortie change :
+# une valeur, la distance en mètres (régression), au lieu de deux classes.
+# -----------------------------------------------------------------------------
+distance:
+  manifest_in: ddl_test_windows.csv          # sortie de 01_donnees_ddl.ipynb
+  manifest_out: ddl_distance_windows.csv     # même fenêtres + split par session
+  # Découpage PAR SESSION : toutes les fenêtres d'un vol vont du même côté, sinon le
+  # modèle reconnaîtrait le vol (bruit de fond, vent) au lieu d'apprendre la distance.
+  # Sessions triées par distance médiane, puis, dans chaque paquet de 6 sessions
+  # voisines, 1 en validation et 1 en test (tirées au hasard) : 24 / 6 / 6 sessions,
+  # et chaque split couvre toute la plage de distances.
+  sessions_per_block: 6
+  # Itération 2 : garder en train le vol le plus proche et le plus lointain, pour que le
+  # modèle connaisse toute la plage de distances (false = découpage de la v1).
+  # Le notebook v2 le passe à true ; la valeur par défaut reproduit la v1.
+  keep_extreme_sessions_in_train: false
+  # Niveau : DDL montre un niveau qui ne baisse pas avec la distance (bruit ambiant
+  # différent d'un vol à l'autre). On ramène chaque fenêtre au même niveau RMS pour
+  # forcer le CNN à apprendre le timbre, pas le volume. false = ablation.
+  normalize_level: true
+  target_level_dbfs: -30.0
+  # Cible apprise : "linear" = distance / target_scale_m (v1, v2) ; "log" = log(1 + distance)
+  # (v3) : la perte devient une erreur relative. Le notebook v3 passe à "log".
+  target_transform: linear
+  # Cible : distance / target_scale_m (valeurs de l'ordre de 1, plus stables à apprendre).
+  target_scale_m: 100.0
+  loss: l1                     # erreur absolue moyenne : directement l'erreur en mètres
+  batch_size: 64
+  learning_rate: 1.0e-3
+  weight_decay: 1.0e-4
+  max_epochs: 40
+  early_stopping_patience: 6   # époques sans baisse de l'erreur de validation
+  max_train_minutes: 15
+  spec_augment: true           # masques temps/fréquence de augment.specaugment
+  # Lissage temporel (v3) : médiane des prédictions sur les N dernières fenêtres du même vol
+  # (fenêtres consécutives seulement). N choisi sur la VALIDATION parmi ces valeurs ;
+  # N = 6 fenêtres = 3 s de retard au plus, acceptable pour un capteur qui écoute en continu.
+  smoothing_candidates: [1, 2, 3, 4, 5, 6]
+  model_name: distance_cnn.pt
+  predictions_val: distance_predictions_val.csv
+  predictions_test: distance_predictions_test.csv
 
 # -----------------------------------------------------------------------------
 # Évaluation (src/evaluation/)

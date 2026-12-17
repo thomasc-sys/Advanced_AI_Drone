@@ -37,13 +37,18 @@ def test_window_is_coherent():
     assert audio["window_s"] * audio["sample_rate_hz"] == pytest.approx(8000)
 
 
-def test_ddl_filename_fields_are_contiguous():
-    """Les champs du nom de fichier DDL documenté se suivent sans trou ni chevauchement."""
+def test_ddl_filename_fields_cover_real_name():
+    """Les champs du nom DDL ne se chevauchent pas et couvrent un vrai nom (54 caractères).
+
+    Seuls écarts permis : les deux tirets qui séparent vol, session et séquence
+    (constaté sur le vrai zip, ex. `...R310321-T012-006211.wav`).
+    """
     fields = load_config()["datasets"]["ddl"]["filename_fields"]
     spans = sorted(fields.values())
     assert spans[0][0] == 0
     for (_, end), (start, _) in zip(spans, spans[1:], strict=False):
-        assert end == start
+        assert start - end in (0, 1)
+    assert spans[-1][1] == len("20210331180849PRO41931490312878R310321-T012-006211")
 
 
 def test_local_paths_stay_inside_repo(monkeypatch):
