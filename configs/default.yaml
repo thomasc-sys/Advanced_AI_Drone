@@ -123,28 +123,49 @@ splits:
 # Baseline harmonique (src/models/baseline.py)
 # -----------------------------------------------------------------------------
 baseline:
-  stft:
-    # n_fft=4096 à 16 kHz : résolution ≈ 3,9 Hz, assez fine pour séparer des
-    # harmoniques espacées de 80 Hz et plus. En contrepartie, une trame dure 256 ms.
-    n_fft: 4096
-    hop_length: 1024             # échantillons (64 ms)
+  # Règle écrite à la main (pas d'apprentissage) : on cherche un « peigne » de raies
+  # f0, 2·f0, 3·f0... qui dépasse du bruit de fond. Voir docs/02_baseline.md.
+  spectrum:
+    # UNE FFT sur toute la fenêtre de 0,5 s (8 000 échantillons) plutôt qu'une STFT :
+    # résolution 16 000 / 8 000 = 2 Hz (contre 3,9 Hz avec n_fft=4096), et une STFT de
+    # 4096 points ne donnerait que ~5 trames dans 0,5 s, trop peu pour une médiane dans le temps.
     window: hann
   noise_floor:
-    # Méthode d'estimation du plancher de bruit, À DISCUTER avant l'étape 2 :
-    # "time_median" (cahier des charges) ou "freq_median" (CFAR sur les bins voisins).
-    method: time_median
-    time_median_frames: 9        # longueur de la médiane glissante dans le temps (trames)
-    freq_median_hz: 60.0         # largeur de la médiane glissante en fréquence (Hz)
+    # Plancher de bruit = médiane glissante le long des FRÉQUENCES (type CFAR) : les raies
+    # du drone sont rares et étroites, la médiane les ignore et suit le « tas » de bruit.
+    # Choix validé par le groupe (17/12/2026) à la place de « time_median » : les fenêtres
+    # DADS ne sont pas consécutives, une médiane dans le temps n'y a pas de sens.
+    method: freq_median
+    freq_median_hz: 160.0        # largeur de la médiane (Hz) : ±80 Hz autour de chaque case
   comb:
-    f0_min_hz: 80.0
+    f0_min_hz: 80.0              # plage plausible de la fréquence de passage des pales
     f0_max_hz: 400.0
     f0_step_hz: 1.0              # pas de la grille de f0 testés
-    n_harmonics: 6               # K : nombre d'harmoniques sommées
-    tolerance_bins: 1            # tolérance autour de k·f0 (bins), absorbe l'arrondi
-    fmax_hz: 4000.0              # on ignore les harmoniques au-dessus (énergie faible)
+    n_harmonics: 8               # nombre de dents du peigne examinées
+    tolerance_hz: 4.0            # tolérance autour de k·f0 (vibrato du régime moteur)
+  aggregation:
+    # Score ∈ [0, 1] = somme pondérée de 4 indicateurs ramenés entre 0 et 1.
+    # Le nombre de dents pèse le plus : c'est l'indice le plus dur à imiter par hasard.
+    weights:
+      n_harmonics: 0.4
+      emergence: 0.3
+      alignment: 0.2
+      contrast: 0.1
+    n_harmonics_full: 6          # nombre de dents au-dessus de τ qui donne la note maximale
+    emergence_full_db: 20.0      # émergence moyenne (dB) qui donne la note maximale
+    contrast_full: 5.0           # contraste du pic de S(f0) qui donne la note maximale
+  tuning:
+    # τ (dB) : de combien une dent doit dépasser le plancher pour « compter ».
+    # Réglé sur la VALIDATION DADS avec le seuil de décision (même règle que le CNN :
+    # maximiser la F1, voir evaluation.threshold_rule). Jamais sur DDL.
+    tau_grid_db: [5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 12.0]
+    max_validation_windows: null # null = toutes les fenêtres de validation
   decision:
-    threshold: null              # à régler sur la validation (null = pas encore réglé)
-    median_smoothing_windows: 3  # N : lissage temporel des décisions (impair)
+    tau_db: null                 # rempli par 02_baseline.ipynb (fichier models/baseline_reglage.json)
+    threshold: null              # idem
+  outputs:
+    tuning_name: baseline_reglage.json       # dans models/ du Drive partagé
+    validation_scores_name: baseline_validation_scores.csv   # dans results/
 
 # -----------------------------------------------------------------------------
 # Log-mel (src/features/logmel.py)
@@ -249,3 +270,18 @@ evaluation:
   threshold_rule: max_f1
   figure_dpi: 300
   n_timing_windows: 1000         # fenêtres utilisées pour mesurer le temps d'inférence
+  # Fichiers lus et écrits par 04_evaluation.ipynb (dossiers du Drive partagé).
+  inputs:
+    test_manifest_name: ddl_test_windows.csv           # manifests/ (étape 1 DDL)
+    baseline_tuning_name: baseline_reglage.json        # models/ (étape 2)
+    baseline_validation_scores_name: baseline_validation_scores.csv   # results/
+    cnn_model_name: cnn_best.pt                        # models/ (étape 3)
+    cnn_validation_scores_name: cnn_validation_scores.csv             # results/
+  outputs:
+    # Scores du test : calculés UNE fois ; s'ils existent, le notebook les relit sans recalcul.
+    baseline_test_scores_name: baseline_test_scores.csv
+    cnn_test_scores_name: cnn_test_scores.csv
+    metrics_name: evaluation_metriques.json
+    figure_recall_distance: fig_rappel_distance.png
+    figure_roc: fig_roc_validation.png
+    figure_scores: fig_distribution_scores.png
