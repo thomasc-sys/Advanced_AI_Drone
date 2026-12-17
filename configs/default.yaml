@@ -270,3 +270,18 @@ evaluation:
   threshold_rule: max_f1
   figure_dpi: 300
   n_timing_windows: 1000         # fenêtres utilisées pour mesurer le temps d'inférence
+  # Fichiers lus et écrits par 04_evaluation.ipynb (dossiers du Drive partagé).
+  inputs:
+    test_manifest_name: ddl_test_windows.csv           # manifests/ (étape 1 DDL)
+    baseline_tuning_name: baseline_reglage.json        # models/ (étape 2)
+    baseline_validation_scores_name: baseline_validation_scores.csv   # results/
+    cnn_model_name: cnn_best.pt                        # models/ (étape 3)
+    cnn_validation_scores_name: cnn_validation_scores.csv             # results/
+  outputs:
+    # Scores du test : calculés UNE fois ; s'ils existent, le notebook les relit sans recalcul.
+    baseline_test_scores_name: baseline_test_scores.csv
+    cnn_test_scores_name: cnn_test_scores.csv
+    metrics_name: evaluation_metriques.json
+    figure_recall_distance: fig_rappel_distance.png
+    figure_roc: fig_roc_validation.png
+    figure_scores: fig_distribution_scores.png
