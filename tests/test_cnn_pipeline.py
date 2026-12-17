@@ -47,7 +47,9 @@ def test_logmel_normalization_and_cnn_forward_backward(
     feature_config = cnn_config["logmel"]
     model_config = cnn_config["cnn"]
     waveforms = _harmonic_batch()
-    extractor = LogMelExtractor(int(audio_config["sample_rate_hz"]), feature_config)
+    extractor = LogMelExtractor(
+        int(audio_config["sample_rate_hz"]), feature_config
+    )
     log_mel = extractor(waveforms)
     assert log_mel.shape == (2, 64, 47)
     stats = compute_feature_normalization((log_mel,), eps=1.0e-6)
@@ -79,7 +81,9 @@ def test_waveform_augmentation_and_specaugment_preserve_shapes() -> None:
             "time_mask_max_frames": 10,
         },
     }
-    augmented = augment_waveforms(signal, torch.tensor([1]), noise, config, 16000, generator)
+    augmented = augment_waveforms(
+        signal, torch.tensor([1]), noise, config, 16000, generator
+    )
     residual = augmented - signal
     assert augmented.shape == signal.shape
     assert torch.isclose(
@@ -88,7 +92,9 @@ def test_waveform_augmentation_and_specaugment_preserve_shapes() -> None:
         rtol=0.05,
     )
     features = torch.ones((2, 64, 47))
-    masked = spec_augment(features, config["specaugment"], torch.Generator().manual_seed(9))
+    masked = spec_augment(
+        features, config["specaugment"], torch.Generator().manual_seed(9)
+    )
     assert masked.shape == features.shape
     assert torch.all((masked == 0.0) | (masked == 1.0))
 
